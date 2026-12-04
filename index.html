@@ -1853,6 +1853,7 @@
       const box = state.boxById.get(item.boxId);
       const displayBoxId = item.displayBoxId || (box && box.displayId) || item.boxId;
       const groupKey = item.groupKey || (box && box.groupKey) || "Sem ambiente/cliente";
+      const storageLocation = formatStorageLocation(item.boxNumber);
       if (fromCamera) {
         const now = Date.now();
         if (normalizedCode === state.lastCameraCode && now - state.lastCameraRead < 1500) return;
@@ -1884,7 +1885,7 @@
       if (alreadyScanned) {
         const scannedTotal = state.scannedByBox.get(item.boxId) || 0;
         const remaining = Math.max(item.quantity - scannedTotal, 0);
-        result.className = "result scan-result duplicate" + (String(item.boxNumber).length >= 3 ? " has-long-box-number" : "");
+        result.className = "result scan-result duplicate" + (storageLocation.length >= 5 ? " has-long-box-number" : "");
         result.innerHTML = '<div class="box-result-main"><div class="result-label">Código já conferido</div>' +
           '<h3 class="box-id"><span class="box-label">Caixa</span><span class="box-number"></span></h3></div>' +
           '<div class="box-result-details"><div class="original-box"></div><div class="quantity">Total da caixa: <strong>' + item.quantity + '</strong> peças</div>' +
@@ -1892,9 +1893,9 @@
           '<div class="quantity">Faltam: <strong>' + remaining + '</strong> peças</div>' +
           '<div class="scan-code">Código lido: ' + escapeHtml(normalizedCode) + '</div></div>';
         updateMissingPiecesPanel(item.boxId);
-        result.querySelector(".box-number").textContent = item.boxNumber;
+        result.querySelector(".box-number").textContent = storageLocation;
         result.querySelector(".original-box").textContent = "ID: " + displayBoxId + " · " + groupKey;
-        setMessage($("scanMessage"), "Aviso: este código já foi conferido na Caixa " + item.boxNumber +
+        setMessage($("scanMessage"), "Aviso: este código já foi conferido na Caixa " + storageLocation +
           " (ID: " + displayBoxId + " · " + groupKey + ") e não será contado novamente.", true);
         await playScanSound("duplicate");
         prepareNextScan(fromCamera);
@@ -1909,7 +1910,7 @@
       const scannedTotal = state.scannedByBox.get(item.boxId);
       const remaining = Math.max(item.quantity - scannedTotal, 0);
       renderBoxProgress();
-      result.className = "result scan-result success" + (String(item.boxNumber).length >= 3 ? " has-long-box-number" : "");
+      result.className = "result scan-result success" + (storageLocation.length >= 5 ? " has-long-box-number" : "");
       result.innerHTML = '<div class="box-result-main"><div class="result-label">Guardar na caixa</div>' +
         '<h3 class="box-id"><span class="box-label">Caixa</span><span class="box-number"></span></h3></div>' +
         '<div class="box-result-details"><div class="original-box"></div><div class="quantity">Total da caixa: <strong>' + item.quantity + '</strong> peças</div>' +
@@ -1917,7 +1918,7 @@
         '<div class="quantity">Faltam: <strong>' + remaining + '</strong> peças</div>' +
         '<div class="scan-code">Código lido: ' + escapeHtml(normalizedCode) + '</div></div>';
       updateMissingPiecesPanel(item.boxId);
-      result.querySelector(".box-number").textContent = item.boxNumber;
+      result.querySelector(".box-number").textContent = storageLocation;
       result.querySelector(".original-box").textContent = "ID: " + displayBoxId + " · " + groupKey;
       setMessage($("scanMessage"), remaining ? "Peça registrada. Ainda faltam " + remaining + " peças nesta caixa." : "Caixa finalizada! Todas as peças foram registradas.", false);
       await playScanSound("success");
@@ -1949,6 +1950,11 @@
 
     function updateMissingPiecesPanel(boxId) {
       $("missingPiecesPanel").innerHTML = renderMissingPieces(boxId);
+    }
+
+    function formatStorageLocation(boxNumber) {
+      const corridor = Math.min(Math.floor((boxNumber - 1) / 40) + 1, 6);
+      return boxNumber + "-" + corridor;
     }
 
     function escapeHtml(value) {
