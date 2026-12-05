@@ -245,8 +245,24 @@
     body.fullscreen-mode .result.scan-result.error { font-size: clamp(1.1rem, 3vw, 1.8rem); }
     body.fullscreen-mode .grid > .card:nth-child(3) .result { min-height: 0; height: 100%; }
     body.fullscreen-mode .grid > .card:nth-child(2)::before { content: "Tela cheia de leitura"; display: block; margin-bottom: 10px; color: var(--primary); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-    .overall-progress { margin: 18px 0 22px; border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: #263617; }
+    .overall-progress { margin: 18px 0 22px; border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: #263617; cursor: pointer; }
+    .overall-progress:hover,
+    .overall-progress:focus-visible { border-color: var(--primary); outline: none; }
     .overall-progress .progress-row { margin-bottom: 9px; }
+    .overall-progress-hint { margin-top: 7px; color: var(--muted); font-size: .75rem; text-align: right; }
+    .open-pieces-overview { max-height: 520px; overflow: auto; margin: -10px 0 22px; border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #0b1e14; }
+    .open-pieces-overview[hidden] { display: none; }
+    .open-pieces-overview h3 { margin: 0 0 12px; color: #f1c75b; font-size: 1rem; }
+    .open-pieces-box + .open-pieces-box { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+    .open-pieces-box-title { margin-bottom: 7px; color: var(--primary); font-weight: 800; }
+    .open-piece-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding: 7px 0; border-top: 1px solid rgba(168, 194, 173, .16); }
+    .open-piece-description { font-weight: 700; }
+    .open-piece-details { color: var(--muted); font-size: .85rem; }
+    .open-piece-code { align-self: center; color: var(--primary); font-weight: 800; }
+    @media (max-width: 560px) {
+      .open-piece-item { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+      .open-piece-code { justify-self: start; }
+    }
     footer { margin-top: 22px; color: var(--muted); text-align: center; font-size: .8rem; }
     @media (max-width: 760px) {
       .app { width: min(100% - 22px, 560px); padding-top: 24px; }
@@ -461,11 +477,13 @@
         <label for="boxSearch">Pesquisar por ID</label>
         <input id="boxSearch" type="search" autocomplete="off" placeholder="Digite o ID da caixa" aria-label="Pesquisar caixas por ID">
       </div>
-      <div class="overall-progress">
+      <div id="overallProgressToggle" class="overall-progress" role="button" tabindex="0" aria-controls="openPiecesOverview" aria-expanded="false" aria-label="Mostrar todas as peças em aberto">
         <div class="progress-row"><span id="overallProgressLabel">Progresso geral</span><strong id="overallProgressPercent">0%</strong></div>
         <progress id="overallProgress" value="0" max="100" aria-label="Progresso geral da conferência">0%</progress>
         <div class="box-progress-meta"><span id="overallScanned">0 peças conferidas</span><span id="overallRemaining">0 peças faltando</span></div>
+        <div class="overall-progress-hint">Clique para ver todas as peças em aberto</div>
       </div>
+      <div id="openPiecesOverview" class="open-pieces-overview" hidden></div>
       <div id="boxProgressList" class="box-progress-list">
         <p class="message">Carregue o CSV para visualizar as caixas.</p>
       </div>
@@ -1704,6 +1722,56 @@
       $("progressLabel").textContent = label;
     }
 
+    function renderOpenPiecesOverview() {
+      const panel = $("openPiecesOverview");
+      if (panel.hidden) return;
+
+      const openBoxes = [];
+      let openPieceCount = 0;
+      state.boxes.forEach((box) => {
+        const pieces = (box.pieces || []).filter((piece) => !state.scannedCodes.has(normalize(piece.barcode)));
+        if (!pieces.length) return;
+        openBoxes.push({ box: box, pieces: pieces });
+        openPieceCount += pieces.length;
+      });
+      const expectedOpenPieces = Math.max(state.pieces - Array.from(state.scannedByBox.values()).reduce((total, count) => total + count, 0), 0);
+
+      if (!openPieceCount) {
+        panel.innerHTML = !state.pieces
+          ? '<p class="message">Carregue um CSV para ver as peças em aberto.</p>'
+          : expectedOpenPieces
+            ? '<p class="message">Há ' + expectedOpenPieces.toLocaleString("pt-BR") +
+              ' peça(s) em aberto sem detalhes disponíveis neste arquivo. Reimporte o CSV para visualizá-las.</p>'
+            : '<p class="message">Todas as peças foram conferidas.</p>';
+        return;
+      }
+
+      const boxesMarkup = openBoxes.map(({ box, pieces }) =>
+        '<section class="open-pieces-box"><div class="open-pieces-box-title">Caixa ' + formatStorageLocation(box.number) +
+        ' · ID: ' + escapeHtml(normalize(box.displayId || box.id)) + ' · ' + escapeHtml(normalize(box.groupKey) || "Sem ambiente/cliente") +
+        ' · ' + pieces.length + ' peça(s) em aberto</div>' +
+        pieces.map((piece) => {
+          const barcode = normalize(piece.barcode);
+          const length = normalize(piece.length) || "Não informado";
+          const width = normalize(piece.width) || "Não informada";
+          return '<div class="open-piece-item"><div><div class="open-piece-description">' +
+            escapeHtml(normalize(piece.description) || "Sem descrição") +
+            '</div><div class="open-piece-details">Comprimento: ' + escapeHtml(length) +
+            ' · Largura: ' + escapeHtml(width) +
+            ' · Cor: ' + escapeHtml(normalizeColorValue(piece.color)) +
+            ' · Status: Em aberto</div></div><button type="button" class="box-piece-code-copy open-piece-code" data-copy-code="' +
+            escapeHtml(barcode) + '" aria-label="Copiar código ' + escapeHtml(barcode) + '">' +
+            escapeHtml(barcode || "Sem código") + '</button></div>';
+        }).join("") + '</section>'
+      ).join("");
+
+      panel.innerHTML = '<h3>Peças em aberto (' + openPieceCount.toLocaleString("pt-BR") + ')</h3>' + boxesMarkup +
+        (expectedOpenPieces > openPieceCount
+          ? '<p class="message">Há ' + (expectedOpenPieces - openPieceCount).toLocaleString("pt-BR") +
+            ' peça(s) sem detalhes disponíveis neste arquivo. Reimporte o CSV para visualizar todas.</p>'
+          : "");
+    }
+
     function renderBoxProgress() {
       const list = $("boxProgressList");
       const scannedTotal = Array.from(state.scannedByBox.values()).reduce((total, count) => total + count, 0);
@@ -1712,6 +1780,7 @@
       $("overallProgressPercent").textContent = overallPercent + "%";
       $("overallScanned").textContent = scannedTotal.toLocaleString("pt-BR") + " peças conferidas";
       $("overallRemaining").textContent = Math.max(state.pieces - scannedTotal, 0).toLocaleString("pt-BR") + " peças faltando";
+      renderOpenPiecesOverview();
       if (!state.boxes || !state.boxes.length) {
         list.innerHTML = '<p class="message">Carregue o CSV para visualizar as caixas.</p>';
         return;
@@ -2346,6 +2415,27 @@
       if (isOpen) state.expandedBoxIds.add(item.dataset.boxId);
       else state.expandedBoxIds.delete(item.dataset.boxId);
     }
+    function toggleOpenPiecesOverview() {
+      const toggle = $("overallProgressToggle");
+      const panel = $("openPiecesOverview");
+      const isExpanded = toggle.getAttribute("aria-expanded") !== "true";
+      toggle.setAttribute("aria-expanded", String(isExpanded));
+      toggle.setAttribute("aria-label", isExpanded
+        ? "Ocultar peças em aberto"
+        : "Mostrar todas as peças em aberto");
+      panel.hidden = !isExpanded;
+      renderOpenPiecesOverview();
+    }
+    $("overallProgressToggle").addEventListener("click", toggleOpenPiecesOverview);
+    $("overallProgressToggle").addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      toggleOpenPiecesOverview();
+    });
+    $("openPiecesOverview").addEventListener("click", (event) => {
+      const copyButton = event.target.closest(".box-piece-code-copy");
+      if (copyButton) copyBoxPieceCode(copyButton.dataset.copyCode);
+    });
     $("boxProgressList").addEventListener("click", (event) => {
       const moveButton = event.target.closest("[data-move-box-id]");
       if (moveButton) {
@@ -2565,7 +2655,7 @@
     window.addEventListener("pagehide", saveState);
     window.addEventListener("beforeunload", saveState);
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
-      navigator.serviceWorker.register("sw.js?v=25").catch(() => {});
+      navigator.serviceWorker.register("sw.js?v=26").catch(() => {});
     }
     initializePasswordRecovery().then((isRecovery) => {
       if (!isRecovery) initializeCloudAuth();

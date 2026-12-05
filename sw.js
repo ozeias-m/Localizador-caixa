@@ -1,4 +1,4 @@
-const CACHE_NAME = "localizador-caixas-v25";
+const CACHE_NAME = "localizador-caixas-v26";
 const APP_FILES = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
