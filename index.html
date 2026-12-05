@@ -235,9 +235,9 @@
     body.fullscreen-mode .result.scan-result .box-label { display: block; font-size: clamp(1.5rem, 5vh, 4rem); letter-spacing: 0; }
     body.fullscreen-mode .result.scan-result .box-number { display: block; font-size: clamp(5rem, 34vh, 22rem); line-height: .88; letter-spacing: -.05em; overflow-wrap: anywhere; }
     body.fullscreen-mode .result.scan-result .box-result-details { display: flex; flex: 0 1 34%; min-width: 0; flex-direction: column; align-items: flex-start; }
-    body.fullscreen-mode .result.scan-result.has-storage-location .box-number { font-size: clamp(3rem, 16vh, 12rem); white-space: nowrap; overflow-wrap: normal; }
-    body.fullscreen-mode .result.scan-result.has-storage-location .box-result-main { flex-basis: 70%; }
-    body.fullscreen-mode .result.scan-result.has-storage-location .box-result-details { flex-basis: 26%; }
+    body.fullscreen-mode .result.scan-result.has-storage-location .box-number { font-size: clamp(3rem, 20vh, 15rem); white-space: nowrap; overflow-wrap: normal; }
+    body.fullscreen-mode .result.scan-result.has-storage-location .box-result-main { flex-basis: 74%; }
+    body.fullscreen-mode .result.scan-result.has-storage-location .box-result-details { flex-basis: 22%; }
     body.fullscreen-mode .result.scan-result .original-box { margin: -2px 0 5px; font-size: .75rem; }
     body.fullscreen-mode .result.scan-result .quantity { font-size: clamp(.85rem, 2.5vw, 1.25rem); }
     body.fullscreen-mode .result.scan-result .quantity strong { font-size: clamp(1.2rem, 4vw, 2rem); }
@@ -304,13 +304,13 @@
       body.fullscreen-mode .result.scan-result .box-result-details { flex-basis: 44%; }
       body.fullscreen-mode .result.scan-result .box-label { font-size: clamp(1.2rem, 3vh, 2rem); }
       body.fullscreen-mode .result.scan-result .box-number { font-size: clamp(5rem, 25vh, 14rem); }
-      body.fullscreen-mode .result.scan-result.has-storage-location .box-number { font-size: clamp(3rem, 16vh, 12rem); white-space: nowrap; overflow-wrap: normal; }
+      body.fullscreen-mode .result.scan-result.has-storage-location .box-number { font-size: clamp(3rem, 20vh, 15rem); white-space: nowrap; overflow-wrap: normal; }
     }
     @media (min-width: 761px) {
       body.fullscreen-mode .grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); grid-template-rows: minmax(0, 1fr); }
       body.fullscreen-mode .grid > .card:nth-child(3) { grid-column: 2 !important; }
       body.fullscreen-mode .result.scan-result .box-number { font-size: clamp(5rem, 50vh, 30rem); }
-      body.fullscreen-mode .result.scan-result.has-storage-location .box-number { font-size: clamp(3rem, 16vh, 12rem); white-space: nowrap; overflow-wrap: normal; }
+      body.fullscreen-mode .result.scan-result.has-storage-location .box-number { font-size: clamp(3rem, 20vh, 15rem); white-space: nowrap; overflow-wrap: normal; }
     }
   </style>
 </head>
@@ -2565,7 +2565,7 @@
     window.addEventListener("pagehide", saveState);
     window.addEventListener("beforeunload", saveState);
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
-      navigator.serviceWorker.register("sw.js?v=24").catch(() => {});
+      navigator.serviceWorker.register("sw.js?v=25").catch(() => {});
     }
     initializePasswordRecovery().then((isRecovery) => {
       if (!isRecovery) initializeCloudAuth();
